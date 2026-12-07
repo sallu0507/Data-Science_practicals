@@ -1,0 +1,34 @@
+import pandas as pd
+
+sInputFileName='C:/Users/Kantilal/Documents/DS/Country_Code.csv'
+
+InputData=pd.read_csv(sInputFileName, encoding="utf-8-sig")
+
+print('Input Data Values ===================================')
+print(InputData)
+print('=====================================================')
+
+ProcessData=InputData.copy()
+
+ProcessData=ProcessData.drop('ISO-2-CODE', axis=1)
+ProcessData=ProcessData.drop('ISO-3-Code', axis=1)
+
+ProcessData=ProcessData.rename(columns={'Country': 'CountryName'})
+ProcessData=ProcessData.rename(columns={'ISO-M49': 'CountryNumber'})
+
+ProcessData=ProcessData.set_index('CountryNumber')
+
+ProcessData=ProcessData.sort_values('CountryName', axis=0, ascending=False)
+
+print('Process Data Values =================================')
+print(ProcessData)
+print('=====================================================')
+
+OutputData=ProcessData
+
+sOutputFileName='C:/Users/Kantilal/Documents/HORUS-JSON-Country.csv'
+
+OutputData.to_csv(sOutputFileName, index=True)
+
+print('JSON to HORUS - Done')
+
