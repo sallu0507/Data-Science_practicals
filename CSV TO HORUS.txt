@@ -1,0 +1,32 @@
+import pandas as pd
+
+sInputFileName = r"C:\Users\Kantilal\Documents\DS\Country_Code.csv"
+sOutputFileName = r"C:\Users\Kantilal\Documents\DS\HORUS-CSV-Country.csv"
+
+InputData = pd.read_csv(sInputFileName, encoding="utf-8-sig")
+
+print('Input Data Values ===================================')
+print(InputData)
+print('=====================================================')
+
+ProcessData = InputData
+
+ProcessData = ProcessData.drop('ISO-2-CODE', axis=1)
+ProcessData = ProcessData.drop('ISO-3-Code', axis=1)
+
+ProcessData = ProcessData.rename(columns={'Country': 'CountryName'})
+ProcessData = ProcessData.rename(columns={'ISO-M49': 'CountryNumber'})
+
+ProcessData = ProcessData.set_index('CountryNumber')
+
+ProcessData = ProcessData.sort_values('CountryName', axis=0, ascending=False)
+
+print('Process Data Values =================================')
+print(ProcessData)
+print('=====================================================')
+
+OutputData = ProcessData.reset_index()
+
+OutputData.to_csv(sOutputFileName, index=False)
+
+print('CSV to HORUS - Done')
