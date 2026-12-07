@@ -1,0 +1,30 @@
+import pandas as pd
+
+sFileName='C:/Users/Kantilal/Documents/DS/IP_DATA_CORE.csv'
+OutputFileName='C:/Users/Kantilal/Documents/DS/Retrieve_Router_Location.csv'
+
+print('################################')
+print('Working Base : C:/Users/Kantilal/Documents/DS')
+print('################################')
+
+print('Loading :',sFileName)
+
+IP_DATA_ALL=pd.read_csv(sFileName,header=0,low_memory=False,
+usecols=['Country','Place Name','Latitude','Longitude'], encoding="latin-1")
+
+IP_DATA_ALL=IP_DATA_ALL.rename(columns={'Place Name': 'Place_Name'})
+
+AllData=IP_DATA_ALL[['Country', 'Place_Name','Latitude']]
+
+print(AllData)
+
+MeanData=AllData.groupby(['Country', 'Place_Name'])['Latitude'].mean()
+
+print(MeanData)
+
+MeanData.to_csv(OutputFileName)
+
+print('################################')
+print('Retrieve Router Location - Done')
+print('################################')
+
