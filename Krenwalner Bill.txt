@@ -1,0 +1,223 @@
+import sys
+import os
+import pandas as pd
+
+from folium.plugins import FastMarkerCluster, HeatMap
+from folium import Marker, Map
+
+import webbrowser
+
+################################################################
+Base = 'C:/VKHCG'
+
+print('################################')
+print('Working Base :', Base, ' using ', sys.platform)
+print('################################')
+
+################################################################
+### Import Billboard Location Data
+################################################################
+
+sFileName = (
+    Base +
+    '/02-Krennwallner/01-Retrieve/01-EDS/02-Python/'
+    'Retrieve_DE_Billboard_Locations.csv'
+)
+
+print('Loading :', sFileName)
+
+if not os.path.exists(sFileName):
+    print('ERROR: Input CSV file not found!')
+    sys.exit()
+
+df = pd.read_csv(
+    sFileName,
+    header=0,
+    low_memory=False,
+    encoding="latin-1"
+)
+
+df.fillna(value=0, inplace=True)
+
+print('Data Shape:', df.shape)
+
+################################################################
+### Prepare Latitude and Longitude Data
+################################################################
+
+df['Longitude'] = pd.to_numeric(
+    df['Longitude'], errors='coerce'
+)
+
+df['Latitude'] = pd.to_numeric(
+    df['Latitude'], errors='coerce'
+)
+
+# Remove invalid coordinates
+
+df = df.dropna(subset=['Latitude', 'Longitude'])
+
+df = df[
+    (df['Longitude'] >= -180) &
+    (df['Longitude'] <= 180) &
+    (df['Latitude'] >= -90) &
+    (df['Latitude'] <= 90) &
+    (df['Longitude'] != 0) &
+    (df['Latitude'] != 0)
+].copy()
+
+################################################################
+### Create Location Lists
+################################################################
+
+DataCluster = []
+DataPoint = []
+
+t = 0
+
+for i in range(df.shape[0]):
+
+    sLongitude = float(df['Longitude'].iloc[i])
+
+    sLatitude = float(df['Latitude'].iloc[i])
+
+    try:
+        sDescription = (
+            str(df['Place_Name'].iloc[i])
+            + ' ('
+            + str(df['Country'].iloc[i])
+            + ')'
+        )
+
+    except Exception:
+        sDescription = 'VKHCG'
+
+    DataClusterList = [sLatitude, sLongitude]
+
+    DataPointList = [
+        sLatitude,
+        sLongitude,
+        sDescription
+    ]
+
+    DataCluster.append(DataClusterList)
+
+    DataPoint.append(DataPointList)
+
+    t += 1
+
+print('Valid Locations:', t)
+
+################################################################
+### Create Pins DataFrame
+################################################################
+
+if t == 0:
+    print('ERROR: No valid billboard locations found!')
+    sys.exit()
+
+data = DataCluster
+
+pins = pd.DataFrame(DataPoint)
+
+pins.columns = [
+    'Latitude',
+    'Longitude',
+    'Description'
+]
+
+################################################################
+### Create Output Directory
+################################################################
+
+sOutputDir = (
+    Base +
+    '/02-Krennwallner/06-Report/01-EDS/02-Python'
+)
+
+if not os.path.exists(sOutputDir):
+    os.makedirs(sOutputDir)
+
+################################################################
+### MAP 1 - Fast Marker Cluster
+################################################################
+
+stops_map1 = Map(
+    location=[48.1459806, 11.4985484],
+    zoom_start=5
+)
+
+marker_cluster = FastMarkerCluster(
+    data
+).add_to(stops_map1)
+
+sFileNameHtml = sOutputDir + '/Billboard1.html'
+
+stops_map1.save(sFileNameHtml)
+
+print('Saved:', sFileNameHtml)
+
+webbrowser.open(
+    'file://' + os.path.realpath(sFileNameHtml)
+)
+
+################################################################
+### MAP 2 - Individual Billboard Markers
+################################################################
+
+stops_map2 = Map(
+    location=[48.1459806, 11.4985484],
+    zoom_start=5
+)
+
+for name, row in pins.iloc[:100].iterrows():
+
+    Marker(
+        [
+            row["Latitude"],
+            row["Longitude"]
+        ],
+        popup=row["Description"]
+    ).add_to(stops_map2)
+
+sFileNameHtml = sOutputDir + '/Billboard2.html'
+
+stops_map2.save(sFileNameHtml)
+
+print('Saved:', sFileNameHtml)
+
+webbrowser.open(
+    'file://' + os.path.realpath(sFileNameHtml)
+)
+
+################################################################
+### MAP 3 - Billboard Heatmap
+################################################################
+
+stops_heatmap = Map(
+    location=[48.1459806, 11.4985484],
+    zoom_start=5
+)
+
+stops_heatmap.add_child(
+    HeatMap([
+        [row["Latitude"], row["Longitude"]]
+        for name, row in pins.iloc[:100].iterrows()
+    ])
+)
+
+sFileNameHtml = sOutputDir + '/Billboard_heatmap.html'
+
+stops_heatmap.save(sFileNameHtml)
+
+print('Saved:', sFileNameHtml)
+
+webbrowser.open(
+    'file://' + os.path.realpath(sFileNameHtml)
+)
+
+################################################################
+print('################################')
+print('### Done!! #####################')
+print('################################')
+################################################################
